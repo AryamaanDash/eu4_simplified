@@ -1,0 +1,23 @@
+# move: movement time multiplier when entering; supply: supply limit multiplier;
+# defense: steps of defender advantage (each step = -25% attacker damage);
+# population: settlement density factor used when generating pop estimates.
+[plains]
+move = 1.0
+supply = 1.0
+defense = 0
+[forest]
+move = 1.25
+supply = 0.8
+defense = 1
+[hills]
+move = 1.4
+supply = 0.8
+defense = 1
+[marsh]
+move = 1.5
+supply = 0.6
+defense = 1
+[mountains]
+move = 1.8
+supply = 0.5
+defense = 2

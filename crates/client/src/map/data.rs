@@ -14,18 +14,12 @@ pub struct ProvinceInfo {
     /// Label anchor (pole of inaccessibility) and its clearance radius in map px.
     pub label: [f32; 2],
     pub label_r: f32,
-    pub confidence: String,
     pub neighbors: Vec<u16>,
 }
 
 #[derive(Clone, Debug)]
 pub struct CountryInfo {
     pub tag: String,
-    pub name: String,
-    pub color: [u8; 3],
-    pub slice: bool,
-    pub confidence: String,
-    pub provinces: u32,
     pub label: [f32; 2],
     pub label_angle: f32,
     pub label_len: f32,
@@ -40,13 +34,15 @@ pub struct Geo {
     pub ppd: f32,
 }
 
-/// One border or river segment in map pixels.
+/// One border or river segment in map pixels, with the provinces on either side
+/// (map ids; 0 = water) so its kind can be recomputed when ownership changes.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct Segment {
     pub a: [f32; 2],
     pub b: [f32; 2],
     pub kind: u32,
+    pub sides: [u16; 2],
 }
 
 pub struct MapData {
@@ -89,15 +85,6 @@ fn num<T: std::str::FromStr>(
     r.get(k)
         .and_then(|v| v.parse().ok())
         .ok_or_else(|| format!("{file}: bad or missing `{k}` in row {r:?}"))
-}
-
-fn parse_hex(s: &str) -> Option<[u8; 3]> {
-    let s = s.strip_prefix('#')?;
-    if s.len() != 6 {
-        return None;
-    }
-    let v = u32::from_str_radix(s, 16).ok()?;
-    Some([(v >> 16) as u8, (v >> 8) as u8, v as u8])
 }
 
 impl MapData {
@@ -157,12 +144,6 @@ impl MapData {
             tag_idx.insert(r["tag"].clone(), countries.len() as u16);
             countries.push(CountryInfo {
                 tag: r["tag"].clone(),
-                name: r["name"].clone(),
-                color: parse_hex(&r["color"])
-                    .ok_or_else(|| format!("{f}: bad color {}", r["color"]))?,
-                slice: r["slice"] == "1",
-                confidence: r["confidence"].clone(),
-                provinces: num(&r, "provinces", f)?,
                 label: [num(&r, "label_x", f)?, num(&r, "label_y", f)?],
                 label_angle: num(&r, "label_angle", f)?,
                 label_len: num(&r, "label_len", f)?,
@@ -190,7 +171,6 @@ impl MapData {
                 centroid: [num(&r, "cx", f)?, num(&r, "cy", f)?],
                 label: [num(&r, "label_x", f)?, num(&r, "label_y", f)?],
                 label_r: num(&r, "label_r", f)?,
-                confidence: r["confidence"].clone(),
                 neighbors: Vec::new(),
             });
         }
@@ -215,7 +195,7 @@ impl MapData {
 
         let bin_path = dir.join("borders.bin");
         let bin = std::fs::read(&bin_path).map_err(|e| format!("{}: {e}", bin_path.display()))?;
-        if bin.len() < 8 || &bin[..4] != b"BRD1" {
+        if bin.len() < 8 || &bin[..4] != b"BRD2" {
             return Err("borders.bin: bad header".into());
         }
         let n = u32::from_le_bytes([bin[4], bin[5], bin[6], bin[7]]) as usize;
@@ -288,13 +268,7 @@ mod tests {
     }
 
     #[test]
-    fn hex_colors() {
-        assert_eq!(parse_hex("#62779a"), Some([0x62, 0x77, 0x9a]));
-        assert_eq!(parse_hex("62779a"), None);
-    }
-
-    #[test]
     fn segment_layout_matches_mapgen() {
-        assert_eq!(std::mem::size_of::<Segment>(), 20);
+        assert_eq!(std::mem::size_of::<Segment>(), 24);
     }
 }

@@ -2,6 +2,7 @@
 //! raster + distance fields) followed by an instanced vector pass for borders/rivers.
 
 use super::data::{MapData, Segment};
+use super::modes::PALETTE_ROWS;
 use eframe::egui_wgpu::{self, wgpu};
 use std::num::NonZeroU64;
 
@@ -27,6 +28,8 @@ pub struct MapGpu {
     palette_len: u32,
     segments: wgpu::Buffer,
     segment_count: u32,
+    fields: wgpu::Texture,
+    dims: (u32, u32),
     srgb: bool,
 }
 
@@ -116,7 +119,7 @@ impl MapGpu {
             device,
             queue,
             "palette",
-            (palette_len, 2),
+            (palette_len, PALETTE_ROWS),
             wgpu::TextureFormat::Rgba8Unorm,
             4,
             palette,
@@ -283,6 +286,8 @@ impl MapGpu {
             palette_len,
             segments,
             segment_count: map.segments.len() as u32,
+            fields,
+            dims,
             srgb: rs.target_format.is_srgb(),
         };
         rs.renderer.write().callback_resources.insert(gpu);
@@ -294,6 +299,10 @@ pub struct MapCallback {
     pub uniforms: Uniforms,
     /// New palette bytes when the map mode or ownership changed this frame.
     pub palette: Option<Vec<u8>>,
+    /// Reclassified border segments after ownership changed.
+    pub segments: Option<Vec<Segment>>,
+    /// Recomputed distance fields after ownership changed.
+    pub fields: Option<Vec<u8>>,
 }
 
 impl egui_wgpu::CallbackTrait for MapCallback {
@@ -312,7 +321,13 @@ impl egui_wgpu::CallbackTrait for MapCallback {
         u.p1[1] = if gpu.srgb { 1.0 } else { 0.0 };
         queue.write_buffer(&gpu.uniforms, 0, bytemuck::bytes_of(&u));
         if let Some(p) = &self.palette {
-            write_texture(queue, &gpu.palette, (gpu.palette_len, 2), 4, p);
+            write_texture(queue, &gpu.palette, (gpu.palette_len, PALETTE_ROWS), 4, p);
+        }
+        if let Some(segs) = &self.segments {
+            queue.write_buffer(&gpu.segments, 0, bytemuck::cast_slice(segs));
+        }
+        if let Some(f) = &self.fields {
+            write_texture(queue, &gpu.fields, gpu.dims, 4, f);
         }
         Vec::new()
     }

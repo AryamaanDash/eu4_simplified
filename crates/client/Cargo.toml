@@ -8,8 +8,11 @@ publish.workspace = true
 
 [dependencies]
 bytemuck = { version = "1.25.2", features = ["derive"] }
+data = { version = "0.1.0", path = "../data" }
 eframe = { version = "0.37.0", default-features = false, features = ["wgpu", "default_fonts", "wayland", "x11"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
+mapgen = { version = "0.1.0", path = "../mapgen" }
+sim = { version = "0.1.0", path = "../sim" }
 
 [dev-dependencies]
 naga = { version = "30.0.2", features = ["wgsl-in"] }

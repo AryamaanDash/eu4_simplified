@@ -1,0 +1,17 @@
+# cost: crowns per regiment; upkeep: crowns per month at full maintenance;
+# power: damage factor; days: recruitment time.
+[infantry]
+cost = 12.0
+upkeep = 1.2
+power = 1.0
+days = 60
+[cavalry]
+cost = 30.0
+upkeep = 2.4
+power = 1.6
+days = 90
+[artillery]
+cost = 35.0
+upkeep = 2.4
+power = 1.4
+days = 90

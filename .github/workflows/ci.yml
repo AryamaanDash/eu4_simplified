@@ -21,19 +21,53 @@ jobs:
           path: data/map/src/natural_earth
           key: natural-earth-${{ hashFiles('scripts/fetch_natural_earth.sh') }}
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
-      - name: Map pipeline smoke test
+      - name: Build the map
         run: |
           ./scripts/fetch_natural_earth.sh
           cargo run -p mapgen --release -- build
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace --release
+      - name: Validate data
+        run: cargo run -p sim-cli --release -- validate
+      - name: Campaign health checks (20 seeds x 50 years)
+        run: cargo run -p sim-cli --release -- batch --seeds 1..20 --years 50
+      - name: Determinism hash
+        run: cargo run -q -p sim-cli --release -- hash --seed 1 --years 30 > hash-macos.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hash-macos
+          path: hash-macos.txt
 
   linux:
-    # Cross-platform determinism: the sim must give identical results on x86_64 Linux.
     name: Linux x86_64 (headless crates)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
+      - name: Cache Natural Earth source data
+        uses: actions/cache@v4
+        with:
+          path: data/map/src/natural_earth
+          key: natural-earth-${{ hashFiles('scripts/fetch_natural_earth.sh') }}
+      - name: Build the map
+        run: |
+          ./scripts/fetch_natural_earth.sh
+          cargo run -p mapgen --release -- build
       - run: cargo clippy --workspace --exclude client --all-targets -- -D warnings
-      - run: cargo test --workspace --exclude client
+      - run: cargo test --workspace --exclude client --release
+      - name: Determinism hash
+        run: cargo run -q -p sim-cli --release -- hash --seed 1 --years 30 > hash-linux.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hash-linux
+          path: hash-linux.txt
+
+  cross-platform-determinism:
+    name: Same campaign hash on macOS and Linux
+    needs: [macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: |
+          cat hash-macos/hash-macos.txt hash-linux/hash-linux.txt
+          diff hash-macos/hash-macos.txt hash-linux/hash-linux.txt

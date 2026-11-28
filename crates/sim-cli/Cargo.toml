@@ -6,6 +6,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+data = { version = "0.1.0", path = "../data" }
+sim = { version = "0.1.0", path = "../sim" }
 
 [lints]
 workspace = true

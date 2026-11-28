@@ -1,0 +1,79 @@
+# Tunable constants. Units: money in crowns, manpower in thousands of men (1 regiment = 1.0),
+# time in days unless stated. See docs/plan.md §1 for the formulas.
+
+[economy]
+tax_rates = [0.15, 0.22, 0.30]        # low / normal / high
+stability_tax_per_point = 0.05        # +/- tax per stability point
+war_exhaustion_tax_per_point = 0.02   # tax lost per point of war exhaustion
+admin_cost_share = 0.25               # court and administration, share of tax income
+loan_months_of_income = 12.0          # loan size
+loan_min_size = 50.0
+loan_base_interest = 0.05             # per year
+loan_interest_per_loan = 0.01         # added per existing loan
+bankruptcy_interest_share = 0.40      # interest above this share of income -> bankruptcy
+bankruptcy_years = 5
+occupied_income_share = 0.0           # owner's income from provinces it does not control
+
+[manpower]
+per_pop_k = 0.02                      # max manpower per 1,000 inhabitants (x army_mult)
+regen_months = 120                    # months to refill from empty
+force_limit_base = 5.0
+force_limit_per_pop_k = 0.025         # regiments per 1,000 inhabitants (x army_mult)
+over_limit_upkeep_mult = 2.0
+
+[military]
+march_km_per_day = 18.0
+combat_width = 15
+base_lethality = 0.16                 # casualties (k men) per front regiment per day
+morale_damage_k = 20.0
+morale_daily_drain = 0.05
+max_morale = 3.0
+morale_recovery_per_month = 0.6
+pursuit_share = 0.10                  # extra casualties for the loser, scaled by winner's cavalry share
+artillery_back_row = 0.5              # artillery fire from the back row
+occupy_days = 30
+siege_threshold = 20
+siege_men_per_fort_level = 3.0
+siege_artillery_bonus_max = 5
+siege_roll_days = 30
+supply_base = 8.0
+supply_per_pop_k = 0.1
+supply_friendly_mult = 1.5
+attrition_base = 0.01
+attrition_per_25pct_over = 0.01
+attrition_max = 0.10
+attrition_hostile_mult = 1.5
+reinforce_share_per_month = 0.10      # strength regained per month when supplied
+devastation_per_month_occupied = 0.01
+devastation_recovery_per_month = 0.005
+
+[war]
+battle_score_max = 40.0
+goal_score_per_month = 1.0
+goal_score_max = 25.0
+truce_years = 10
+we_per_k_casualties = 0.05
+we_per_month_at_war = 0.02
+we_per_month_occupied_share = 1.0     # x share of own value occupied
+we_decay_per_month = 0.25
+we_max = 20.0
+stubbornness = 20.0
+capital_stubbornness = 20.0
+we_acceptance_mult = 1.5
+gold_score_per_year_of_income = 25.0  # war score cost of gold = years of loser income x this
+no_cb_stability_cost = 2
+claim_cost = 20.0
+claim_days = 180
+claim_years = 25
+
+[diplomacy]
+alliance_opinion = 50.0
+rival_opinion = -40.0
+neighbor_opinion = -5.0
+truce_opinion = -25.0
+memory_decay_per_month = 1.0
+ae_per_pop_k = 0.1                    # AE added per 1,000 inhabitants taken
+ae_no_cb_mult = 2.0
+ae_claim_mult = 0.75
+ae_decay_per_month = 0.25
+max_alliances = 3

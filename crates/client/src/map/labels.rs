@@ -5,6 +5,7 @@
 
 use super::camera::Camera;
 use super::data::MapData;
+use super::dynamic::CountryLabel;
 use super::modes::luminance;
 use eframe::egui::{
     self, text::LayoutJob, Align2, Color32, FontId, Painter, Pos2, Rect, TextFormat,
@@ -79,7 +80,15 @@ fn draw(
 
 /// Draws country names (uppercase, letter-spaced, along each country's main axis,
 /// sized to fit its largest piece), then province names where they fit.
-pub fn draw_labels(painter: &Painter, rect: Rect, cam: &Camera, map: &MapData) {
+/// `fill_of(map_id)` gives the current fill color under a province label.
+pub fn draw_labels(
+    painter: &Painter,
+    rect: Rect,
+    cam: &Camera,
+    map: &MapData,
+    countries: &[CountryLabel],
+    fill_of: &dyn Fn(u16) -> [u8; 3],
+) {
     let view = [rect.width(), rect.height()];
     let to_screen = |m: [f32; 2]| {
         let s = cam.map_to_screen(m, view);
@@ -87,11 +96,11 @@ pub fn draw_labels(painter: &Painter, rect: Rect, cam: &Camera, map: &MapData) {
     };
     let mut taken: Vec<Rect> = Vec::new();
 
-    for c in &map.countries {
-        if c.provinces == 0 || c.label_len <= 0.0 {
+    for c in countries {
+        if c.len <= 0.0 {
             continue;
         }
-        let center = to_screen(c.label);
+        let center = to_screen(c.pos);
         if !rect.expand(300.0).contains(center) {
             continue;
         }
@@ -99,17 +108,17 @@ pub fn draw_labels(painter: &Painter, rect: Rect, cam: &Camera, map: &MapData) {
         // Measure at a reference size, then scale to fit the country's axis length.
         const REF: f32 = 20.0;
         let probe = painter.layout_job(job(&text, REF, REF * 0.22));
-        let fit_len = c.label_len * cam.zoom * 0.9 / probe.rect.width() * REF;
-        let fit_thick = 2.0 * c.label_r * cam.zoom * 0.62;
+        let fit_len = c.len * cam.zoom * 0.9 / probe.rect.width() * REF;
+        let fit_thick = 2.0 * c.r * cam.zoom * 0.62;
         let size = fit_len.min(fit_thick).min(46.0);
         let alpha = smoothstep(8.5, 12.0, size);
         if alpha <= 0.0 {
             continue;
         }
         let galley = painter.layout_job(job(&text, size, size * 0.22));
-        taken.push(rotated_bounds(center, galley.rect.size(), c.label_angle));
+        taken.push(rotated_bounds(center, galley.rect.size(), c.angle));
         let (color, halo) = contrast(c.color, alpha);
-        draw(painter, center, galley, c.label_angle, color, halo);
+        draw(painter, center, galley, c.angle, color, halo);
     }
 
     // Province names: only once zoomed in a little, biggest provinces first.
@@ -138,14 +147,15 @@ pub fn draw_labels(painter: &Painter, rect: Rect, cam: &Camera, map: &MapData) {
         if galley.rect.width() > 2.6 * r_pt {
             continue;
         }
-        let bounds = Rect::from_center_size(center, galley.rect.size()).expand(3.0);
+        // Leave room for army counters drawn at the label point.
+        let bounds =
+            Rect::from_center_size(center + egui::vec2(0.0, 12.0), galley.rect.size()).expand(3.0);
         if taken.iter().any(|t| t.intersects(bounds)) {
             continue;
         }
         taken.push(bounds);
-        let fill = map.countries[p.owner as usize].color;
-        let (color, halo) = contrast(fill, alpha * 0.85);
-        draw(painter, center, galley, 0.0, color, halo);
+        let (color, halo) = contrast(fill_of(p.id), alpha * 0.85);
+        draw(painter, bounds.center(), galley, 0.0, color, halo);
     }
 }
 

@@ -1,0 +1,26 @@
+# Starting relations among slice countries (confidence B).
+# kind: alliance | rival | claim (a claims province b) | opinion (a's opinion of b adjusted by value)
+# | truce (note = end date). Truces model the exhaustion after the Treaties of Dresden (1745)
+# and Aix-la-Chapelle (1748); they keep the opening years quiet.
+kind,a,b,value,note
+alliance,AUS,SAX,,Treaty of Warsaw (1745)
+alliance,AUS,HAN,,Old System: Habsburg-Hanoverian (British) alignment
+alliance,SAX,POL,,Personal union under Augustus III
+alliance,HAN,HES,,Subsidy treaties
+rival,AUS,PRU,,Silesian Wars
+rival,PRU,AUS,,Silesian Wars
+rival,SAX,PRU,,
+rival,BAV,AUS,,War of the Austrian Succession
+claim,AUS,15,,Silesia lost in 1742
+claim,AUS,16,,
+claim,AUS,17,,
+claim,AUS,18,,
+claim,AUS,19,,Glatz
+claim,AUS,20,,
+claim,AUS,21,,
+claim,AUS,22,,
+opinion,MEC,PRU,-30,Prussian recruiting raids into Mecklenburg
+opinion,PRU,SAX,-20,
+truce,PRU,AUS,,1752-01-01
+truce,PRU,SAX,,1752-01-01
+truce,BAV,AUS,,1751-01-01

@@ -1,0 +1,21 @@
+# Starting armies, in regiments of 1,000 men. Sizes are approximate (confidence B):
+# scaled from known peacetime establishments around 1750.
+owner,province,name,infantry,cavalry,artillery
+PRU,1,Army of Brandenburg,45,14,3
+PRU,15,Army of Silesia,35,10,2
+PRU,23,Army of East Prussia,14,5,0
+PRU,29,Rhine Garrison,4,1,0
+AUS,55,Army of Bohemia,32,9,2
+AUS,40,Army of Austria,25,7,2
+AUS,71,Army of Hungary,22,9,1
+AUS,104,Army of Lombardy,9,2,0
+AUS,99,Army of the Netherlands,7,2,0
+AUS,92,Army of Transylvania,6,3,0
+SAX,120,Saxon Army,18,5,1
+BAV,140,Bavarian Army,10,2,0
+HAN,160,Hanoverian Army,16,5,1
+POL,210,Crown Army,8,6,0
+POL,227,Lithuanian Army,4,4,0
+WUR,190,Wurttemberg Army,5,1,0
+HES,180,Hessian Army,10,2,0
+MEC,200,Mecklenburg Army,3,0,0

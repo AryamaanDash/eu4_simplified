@@ -4,7 +4,8 @@
 //! Outputs (in `data/map/build/`):
 //! - `province_ids.png`  RGB8, province id = R | G << 8 (0 = water / no data)
 //! - `fields.png`        RGBA8 distance fields for shading (see `write_fields`)
-//! - `borders.bin`       smoothed vector border and river segments
+//! - `borders.bin`       smoothed vector border and river segments ("BRD2": per segment
+//!   4 x f32 endpoints, u32 kind, 2 x u16 province ids on either side; 0 = water)
 //! - `provinces.csv`, `countries.csv`, `adjacency.csv`, `map.toml`
 //! - `errors.png`        only when validation fails
 
@@ -545,7 +546,9 @@ fn run(args: &Args) -> Res<bool> {
 
     // Vector borders.
     let chains = extract_chains(&prov, w, h);
-    let mut segs: Vec<([f32; 4], u32)> = Vec::new();
+    // (endpoints, kind, province pair) — the pair lets the client reclassify borders
+    // when ownership changes.
+    let mut segs: Vec<([f32; 4], u32, [u16; 2])> = Vec::new();
     for c in &chains {
         let kind = if c.a == 0 || c.b == 0 {
             KIND_COAST
@@ -555,7 +558,7 @@ fn run(args: &Args) -> Res<bool> {
             KIND_PROVINCE
         };
         let pts = smooth_chain(c, 0.25, 3);
-        push_polyline(&mut segs, &pts, c.closed, kind);
+        push_polyline(&mut segs, &pts, c.closed, kind, [c.a, c.b]);
     }
     let mut rivers = 0;
     for (parts, rec) in read_polylines(&shp(&args.ne, "ne_10m_rivers_lake_centerlines"))? {
@@ -577,7 +580,7 @@ fn run(args: &Args) -> Res<bool> {
                 continue;
             }
             let pts = chaikin(&simplify(&pts, 0.4), false, 1);
-            push_polyline(&mut segs, &pts, false, KIND_RIVER | (weight << 8));
+            push_polyline(&mut segs, &pts, false, KIND_RIVER | (weight << 8), [0, 0]);
             rivers += 1;
         }
     }
@@ -589,14 +592,16 @@ fn run(args: &Args) -> Res<bool> {
         _ => 3,
     };
     segs.sort_by_key(|s| order(s.1));
-    let mut bin = Vec::with_capacity(8 + segs.len() * 20);
-    bin.extend_from_slice(b"BRD1");
+    let mut bin = Vec::with_capacity(8 + segs.len() * 24);
+    bin.extend_from_slice(b"BRD2");
     bin.extend_from_slice(&(segs.len() as u32).to_le_bytes());
-    for (p, k) in &segs {
+    for (p, k, pair) in &segs {
         for v in p {
             bin.extend_from_slice(&v.to_le_bytes());
         }
         bin.extend_from_slice(&k.to_le_bytes());
+        bin.extend_from_slice(&pair[0].to_le_bytes());
+        bin.extend_from_slice(&pair[1].to_le_bytes());
     }
     std::fs::write(args.out.join("borders.bin"), bin)?;
 
@@ -847,12 +852,18 @@ fn fill_small_gaps(owner: &mut [u16], land: &[u16], w: usize, h: usize, max_px: 
     filled
 }
 
-fn push_polyline(segs: &mut Vec<([f32; 4], u32)>, pts: &[[f32; 2]], closed: bool, kind: u32) {
+fn push_polyline(
+    segs: &mut Vec<([f32; 4], u32, [u16; 2])>,
+    pts: &[[f32; 2]],
+    closed: bool,
+    kind: u32,
+    pair: [u16; 2],
+) {
     for p in pts.windows(2) {
-        segs.push(([p[0][0], p[0][1], p[1][0], p[1][1]], kind));
+        segs.push(([p[0][0], p[0][1], p[1][0], p[1][1]], kind, pair));
     }
     if closed && pts.len() > 2 {
         let (a, b) = (pts[pts.len() - 1], pts[0]);
-        segs.push(([a[0], a[1], b[0], b[1]], kind));
+        segs.push(([a[0], a[1], b[0], b[1]], kind, pair));
     }
 }

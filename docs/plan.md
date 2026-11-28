@@ -446,6 +446,9 @@ I checked these on 2026-11-27 against each source's own page.
   - `cargo test` is green in CI.
 
 ### M1: Central Europe vertical slice (detailed, about 4–6 weeks)
+> **Status:** implemented; results and deviations in `docs/m1_report.md`. The slice uses the
+> full 1750 Central Europe map with nine active countries; the rest is inert scenery.
+
 **Scope:**
 - About 90 provinces: the Holy Roman Empire area, Bohemia, Silesia, Prussia including East Prussia (a test exclave), western Poland-Lithuania, Hungary's west, and Denmark's south.
 - 2 Baltic sea zones, drawn but with no fleets in M1.

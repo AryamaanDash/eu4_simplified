@@ -104,6 +104,17 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let ring = 1.0 - smoothstep(1.0, 4.0, d_prov);
     land = mix(land, vec3<f32>(1.0, 0.96, 0.82), (0.22 + ring * 0.55) * w_sel / max(land_w, 1e-4));
 
+    // Occupation: diagonal stripes in the occupier's color.
+    let cid = id_at(vec2<i32>(floor(m)));
+    if (cid != 0u) {
+        let occ = textureLoad(palette, vec2<i32>(i32(cid), 2), 0);
+        if (occ.a > 0.5) {
+            let s = fract((in.uv.x * u.view.x + in.uv.y * u.view.y) / (10.0 * ppp));
+            let stripe = smoothstep(0.42, 0.5, s) - smoothstep(0.92, 1.0, s);
+            land = mix(land, occ.rgb, 0.7 * stripe);
+        }
+    }
+
     let col = mix(sea, land, smoothstep(0.0, 1.0, land_w));
     return vec4<f32>(finish(col), 1.0);
 }
