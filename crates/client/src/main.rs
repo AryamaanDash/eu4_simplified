@@ -2,13 +2,14 @@
 
 mod app;
 mod map;
+mod theme;
 
 use app::{GameApp, Options};
 use eframe::egui;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: client [--map DIR] [--view X,Y,ZOOM] [--select ID] [--screenshot FILE.png [--frames N]]";
+const USAGE: &str = "usage: client [--map DIR] [--view X,Y,ZOOM] [--select ID] [--screenshot FILE.png [--frames N]] [--bench SECONDS]";
 
 fn parse_args() -> Result<Options, String> {
     let mut opts = Options {
@@ -16,6 +17,7 @@ fn parse_args() -> Result<Options, String> {
         screenshot: None,
         view: None,
         select: None,
+        bench: None,
     };
     let mut frames = 60u64;
     let mut shot: Option<PathBuf> = None;
@@ -28,6 +30,7 @@ fn parse_args() -> Result<Options, String> {
         match flag.as_str() {
             "--map" => opts.map_dir = val()?.into(),
             "--screenshot" => shot = Some(val()?.into()),
+            "--bench" => opts.bench = Some(val()?.parse().map_err(|e| format!("--bench: {e}"))?),
             "--frames" => frames = val()?.parse().map_err(|e| format!("--frames: {e}"))?,
             "--select" => opts.select = Some(val()?.parse().map_err(|e| format!("--select: {e}"))?),
             "--view" => {
@@ -69,7 +72,8 @@ fn main() -> ExitCode {
         viewport: egui::ViewportBuilder::default()
             .with_title("Age of Powers")
             .with_inner_size([1440.0, 900.0])
-            .with_min_inner_size([800.0, 500.0]),
+            .with_min_inner_size([800.0, 500.0])
+            .with_active(true),
         ..Default::default()
     };
     let result = eframe::run_native(

@@ -5,16 +5,22 @@ diplomacy, with clean 2D graphics. Written in Rust; macOS (Apple Silicon) first.
 
 Design and roadmap: [docs/plan.md](docs/plan.md). Data licenses: [docs/data_sources.md](docs/data_sources.md).
 
-## Status: M0 (skeleton and map spike)
+![1750 map overview](docs/screenshots/map_1750_overview.png)
+
+## Status: M0 (skeleton and map spike) + 1750 map
 - `crates/sim`: deterministic core (IDs, 365-day calendar, stream-split ChaCha8 RNG).
-- `crates/mapgen`: Natural Earth admin-1 → province-ID raster, metadata, raster-based adjacency.
-- `crates/client`: eframe/egui app with a wgpu map renderer (ID texture + palette shader),
-  pan/zoom, hover and selection.
+- `crates/mapgen`: builds the 1750 Central Europe map: hand-authored borders and province
+  seeds on Natural Earth coastlines, lakes and rivers → province raster, distance fields,
+  smoothed vector borders, adjacency, label placement, with validation. See
+  [docs/map_data.md](docs/map_data.md).
+- `crates/client`: eframe/egui app with a wgpu map renderer (raster fill + instanced
+  anti-aliased vector borders), ocean shading, rivers, graticule, rotated country labels,
+  province labels, dark UI theme, pan/zoom, hover and selection.
 - `crates/data`, `crates/sim-cli`: stubs for M1.
 
 ## Running
 ```bash
-./scripts/fetch_natural_earth.sh            # ~15 MB, public domain, checksum-verified
+./scripts/fetch_natural_earth.sh            # ~19 MB, public domain, checksum-verified
 cargo run -p mapgen --release -- build      # writes data/map/build/
 cargo run -p client --release
 ```
@@ -24,7 +30,8 @@ scroll pans; click to select; right-click to deselect; `1`/`2` switch map modes.
 
 Automated screenshot (used for visual checks):
 ```bash
-cargo run -p client --release -- --screenshot out.png --frames 90 [--view X,Y,ZOOM] [--select ID]
+cargo run -p client --release -- --screenshot out.png --frames 60 [--view X,Y,ZOOM] [--select ID]
+cargo run -p client --release -- --bench 5      # prints frame-time stats (window must be visible)
 ```
 
 ## Tests

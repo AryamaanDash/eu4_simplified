@@ -31,7 +31,6 @@ impl Camera {
         ]
     }
 
-    #[cfg_attr(not(test), allow(dead_code))] // used for unit counters in M1
     pub fn map_to_screen(&self, m: [f32; 2], view: [f32; 2]) -> [f32; 2] {
         [
             (m[0] - self.center[0]) * self.zoom + view[0] / 2.0,

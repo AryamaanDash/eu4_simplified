@@ -4,6 +4,10 @@
 //! centroids). Computing adjacency from shared raster pixels avoids the sliver and gap
 //! problems of polygon topology.
 
+pub mod assign;
+pub mod edt;
+pub mod lines;
+
 use std::collections::BTreeMap;
 
 /// Geographic bounding box in degrees.

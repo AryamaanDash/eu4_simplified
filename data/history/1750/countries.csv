@@ -1,0 +1,42 @@
+tag,name,color,slice,confidence,note
+PRU,Prussia,#62779a,1,A,Brandenburg-Prussia incl. Silesia (1742) and East Frisia (1744); western exclaves Cleves/Mark/Ravensberg/Minden/Lingen; Neuchatel
+AUS,Austria,#e6dcc6,1,A,Habsburg Monarchy incl. Bohemia; Hungary; Transylvania; Austrian Netherlands; Lombardy; Further Austria
+SAX,Saxony,#8fb08a,1,A,Electorate incl. Upper and Lower Lusatia and the Thuringian circle
+BAV,Bavaria,#9ec5dc,1,A,Electorate incl. Upper Palatinate and Innviertel; Passau folded in (C)
+HAN,Hanover,#d9c27c,1,A,Electorate incl. Bremen-Verden and Lauenburg; free city of Bremen folded in (C)
+POL,Poland-Lithuania,#c98d92,1,A,Commonwealth incl. Royal Prussia; Warmia; Polish Livonia; Podolia and Volhynia
+WUR,Wurttemberg,#b9ae6c,1,A,Duchy; Heilbronn and Ellwangen folded in (C)
+HES,Hesse-Kassel,#d69b6c,1,B,Landgraviate incl. Hanau and Schaumburg; Waldeck and Fulda folded in (C)
+MEC,Mecklenburg,#6fa6a2,1,B,Mecklenburg-Schwerin and -Strelitz merged
+RUS,Russia,#86a27d,0,A,Livonia and Estonia (Treaty of Nystad 1721)
+SWE,Sweden,#8db3cc,0,A,Incl. Swedish Pomerania north of the Peene and Wismar
+DAN,Denmark-Norway,#b8766e,0,B,Incl. Schleswig; Holstein (royal and Gottorp parts merged; C) and Oldenburg; Lubeck and Hamburg not separated (C)
+NED,Dutch Republic,#dc955c,0,A,Seven provinces plus Generality Lands
+FRA,France,#7183bf,0,A,Incl. Alsace; Franche-Comte; Lorraine (Stanislaw; de facto French; B)
+SWI,Swiss Confederation,#c97272,0,B,Incl. associates Geneva; Valais and the Three Leagues with Valtellina
+SAR,Sardinia,#a989b8,0,A,Savoy; Piedmont; Montferrat; Novara and Vigevano (1738/1743)
+GEN,Genoa,#c97f8a,0,A,Republic
+VEN,Venice,#71ae96,0,A,Terraferma; Venetian Istria; Kvarner islands and Dalmatia
+PAR,Parma,#b88fb3,0,A,Bourbon duchy (1748)
+MOD,Modena,#a6c58f,0,A,Duchy of Modena and Reggio incl. Mirandola
+PAP,Papal States,#dcc77e,0,A,Legations of Ferrara; Bologna; Romagna
+TUS,Tuscany,#c78d5d,0,A,Grand Duchy (Habsburg-Lorraine)
+OTT,Ottoman Empire,#a0a86c,0,A,Bosnia; Serbia south of the Sava-Danube; Dobruja; Khotyn
+WAL,Wallachia,#d8c074,0,A,Ottoman tributary incl. Oltenia (1739)
+MOL,Moldavia,#caa478,0,A,Ottoman tributary incl. Bukovina; Bessarabia approximated (B)
+COU,Courland,#d4a4b6,0,A,Duchy; Polish fief
+SLZ,Salzburg,#b9afd2,0,A,Prince-Archbishopric incl. Berchtesgaden (C)
+PAL,Palatinate,#9b85ba,0,B,Electoral Palatinate with Julich-Berg and Neuburg; Zweibrucken folded in (C)
+MAI,Mainz,#c0605c,0,B,Electorate incl. Eichsfeld and Erfurt
+TRI,Trier,#d09181,0,B,Electorate
+KOL,Cologne,#8c5f86,0,B,Clemens August's lands: Cologne; Munster; Paderborn; Osnabruck; Hildesheim; Lippe folded in (C)
+HDA,Hesse-Darmstadt,#e2b890,0,B,Landgraviate incl. Upper Hesse (Giessen); Frankfurt folded in (C)
+NAS,Nassau,#8fc5bc,0,C,Nassau lines and Wetterau counties merged
+BAD,Baden,#e2d08c,0,B,Baden-Durlach and Baden-Baden merged
+SWA,Swabian Estates,#c4baa5,0,C,Aggregate of Swabian imperial cities; prelates; Augsburg; Hohenzollern; Furstenberg
+FRN,Franconian Estates,#cb9ca6,0,C,Aggregate of Wurzburg; Bamberg; Eichstatt; Nuremberg and imperial cities
+ANS,Ansbach-Bayreuth,#90b8c5,0,B,Franconian Hohenzollern margraviates merged
+THU,Thuringian Duchies,#b6d09c,0,C,Ernestine duchies; Schwarzburg; Reuss merged
+BRU,Brunswick,#d7c4a0,0,A,Brunswick-Wolfenbuttel
+ANH,Anhalt,#c0b381,0,B,Anhalt principalities merged
+LIE,Liege,#b59dba,0,B,Prince-Bishopric

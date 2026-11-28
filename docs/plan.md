@@ -365,6 +365,12 @@ I checked these on 2026-11-27 against each source's own page.
 **Legal position (not legal advice).** Ownership facts, such as "Silesia was Prussian in 1750", are not copyrightable. Geometry traced from a GPL map would arguably be a derivative work. So all province shapes come from Natural Earth polygons, either merged, or split by lines we draw ourselves. The GPL layer may sit in QGIS as a semi-transparent reference, but we never snap to it, import it, or trace it vertex by vertex. `docs/data_sources.md` records all of this.
 
 ### 3.2 Province creation
+> **Update (pre-M1):** modern admin-1 units proved too coarse for 1750 (Germany and Poland
+> have only 16 each), and finer open boundary sets carry mixed licenses (ODbL share-alike,
+> CC BY-SA). The pipeline now uses **hand-authored 1750 country outlines + province seeds
+> (Voronoi within each country)** on Natural Earth coastlines. Details: `docs/map_data.md`.
+> The steps below describe the original admin-1 approach and are kept for reference.
+
 1. **Base cells.** Natural Earth admin-1 polygons, about 4,600 worldwide, clipped to land and minus major lakes.
 2. **Authoring table** `data/map/src/province_def.csv`: `province_id, name, admin1_codes (list) | custom_ref, region, terrain_override`.
    - **Merge:** list several admin-1 codes. This is the common case in Europe, India and China.
