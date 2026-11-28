@@ -1,0 +1,13 @@
+[package]
+name = "sim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rand_chacha = "0.10.0"
+rand_core = "0.10.1"
+
+[lints]
+workspace = true

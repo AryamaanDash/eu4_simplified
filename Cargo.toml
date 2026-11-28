@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["crates/sim", "crates/data", "crates/sim-cli", "crates/mapgen", "crates/client"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+float_cmp = "allow"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+debug = 1
