@@ -7,9 +7,7 @@ use super::camera::Camera;
 use super::data::MapData;
 use super::dynamic::CountryLabel;
 use super::modes::luminance;
-use eframe::egui::{
-    self, text::LayoutJob, Align2, Color32, FontId, Painter, Pos2, Rect, TextFormat,
-};
+use eframe::egui::{self, text::LayoutJob, Align2, Color32, Painter, Pos2, Rect, TextFormat};
 use eframe::epaint::TextShape;
 use std::sync::Arc;
 
@@ -20,15 +18,16 @@ fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
 
 /// Dark text on light fills, light text on dark fills; returns (text, halo).
 fn contrast(fill: [u8; 3], alpha: f32) -> (Color32, Color32) {
-    if luminance(fill) > 0.28 {
+    // Ink on light paper, chalk on dark: warm tones to match the painted map.
+    if luminance(fill) > 0.2 {
         (
-            Color32::from_rgba_unmultiplied(28, 32, 40, (210.0 * alpha) as u8),
-            Color32::from_rgba_unmultiplied(255, 255, 255, (70.0 * alpha) as u8),
+            Color32::from_rgba_unmultiplied(38, 28, 22, (215.0 * alpha) as u8),
+            Color32::from_rgba_unmultiplied(250, 240, 218, (55.0 * alpha) as u8),
         )
     } else {
         (
-            Color32::from_rgba_unmultiplied(245, 247, 250, (230.0 * alpha) as u8),
-            Color32::from_rgba_unmultiplied(10, 14, 20, (90.0 * alpha) as u8),
+            Color32::from_rgba_unmultiplied(246, 238, 220, (235.0 * alpha) as u8),
+            Color32::from_rgba_unmultiplied(16, 20, 30, (95.0 * alpha) as u8),
         )
     }
 }
@@ -37,7 +36,7 @@ fn job(text: &str, size: f32, spacing: f32) -> LayoutJob {
     LayoutJob::single_section(
         text.to_owned(),
         TextFormat {
-            font_id: FontId::proportional(size),
+            font_id: crate::theme::display(size),
             color: Color32::PLACEHOLDER,
             extra_letter_spacing: spacing,
             ..Default::default()
@@ -107,15 +106,15 @@ pub fn draw_labels(
         let text = c.name.to_uppercase();
         // Measure at a reference size, then scale to fit the country's axis length.
         const REF: f32 = 20.0;
-        let probe = painter.layout_job(job(&text, REF, REF * 0.22));
+        let probe = painter.layout_job(job(&text, REF, REF * 0.30));
         let fit_len = c.len * cam.zoom * 0.9 / probe.rect.width() * REF;
         let fit_thick = 2.0 * c.r * cam.zoom * 0.62;
-        let size = fit_len.min(fit_thick).min(46.0);
+        let size = fit_len.min(fit_thick).min(48.0);
         let alpha = smoothstep(8.5, 12.0, size);
         if alpha <= 0.0 {
             continue;
         }
-        let galley = painter.layout_job(job(&text, size, size * 0.22));
+        let galley = painter.layout_job(job(&text, size, size * 0.30));
         taken.push(rotated_bounds(center, galley.rect.size(), c.angle));
         let (color, halo) = contrast(c.color, alpha);
         draw(painter, center, galley, c.angle, color, halo);

@@ -3,7 +3,10 @@
 
 use crate::game::{Game, SPEEDS};
 use crate::map::modes::{display_color, MapMode};
-use crate::theme::{ACCENT, TEXT_DIM};
+use crate::theme::{
+    self, display, serif, BAD, GOLD, GOLD_DIM, GOOD, PANEL_RAISED, PARCHMENT, SELECT_FILL,
+    TEXT_DIM, WARN,
+};
 use eframe::egui::{self, Color32, RichText, Sense};
 use sim::commands::Command;
 use sim::defs::UnitKind;
@@ -75,14 +78,183 @@ fn chip(ui: &mut egui::Ui, color: [u8; 3], r: f32) {
 }
 
 fn heading(ui: &mut egui::Ui, text: &str) {
-    ui.add_space(8.0);
-    ui.label(
-        RichText::new(text.to_uppercase())
-            .size(11.0)
-            .color(TEXT_DIM)
-            .extra_letter_spacing(1.5),
-    );
+    ui.add_space(12.0);
+    ui.horizontal(|ui| {
+        let r = ui.label(
+            RichText::new(text.to_uppercase())
+                .font(display(12.5))
+                .color(GOLD)
+                .extra_letter_spacing(1.6),
+        );
+        let y = r.rect.center().y;
+        let x0 = r.rect.right() + 8.0;
+        let x1 = ui.max_rect().right();
+        if x1 > x0 {
+            ui.painter().hline(
+                x0..=x1,
+                y,
+                egui::Stroke::new(1.0, GOLD_DIM.gamma_multiply(0.6)),
+            );
+        }
+    });
     ui.add_space(2.0);
+}
+
+/// A large serif title, e.g. a province or country name.
+fn title(ui: &mut egui::Ui, text: &str) {
+    ui.label(RichText::new(text).font(display(25.0)).color(PARCHMENT));
+}
+
+/// A tab in the gilt style: framed and filled when selected, plain text otherwise.
+fn tab(
+    ui: &mut egui::Ui,
+    selected: bool,
+    label: &str,
+    size: f32,
+    width: Option<f32>,
+) -> egui::Response {
+    let color = if selected { PARCHMENT } else { TEXT_DIM };
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), serif(size), color);
+    let w = width.unwrap_or(galley.size().x + 24.0);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, size + 12.0), Sense::click());
+    let p = ui.painter();
+    if selected {
+        p.rect_filled(rect, 3, SELECT_FILL);
+        p.rect_stroke(
+            rect.shrink(0.5),
+            3,
+            egui::Stroke::new(1.0, GOLD),
+            egui::StrokeKind::Inside,
+        );
+    } else if resp.hovered() {
+        p.rect_filled(rect, 3, Color32::from_rgba_unmultiplied(60, 80, 110, 70));
+    }
+    let text_color = if resp.hovered() && !selected {
+        PARCHMENT
+    } else {
+        color
+    };
+    p.galley_with_override_text_color(rect.center() - galley.size() * 0.5, galley, text_color);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// A dim small-caps caption stacked above a value, used in the top bar.
+fn stat(ui: &mut egui::Ui, caption: &str, value: RichText, extra: Option<RichText>, tip: &str) {
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = -1.0;
+        ui.label(
+            RichText::new(caption.to_uppercase())
+                .size(9.5)
+                .extra_letter_spacing(1.0)
+                .color(GOLD_DIM.linear_multiply(1.5)),
+        );
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            ui.label(value.size(15.5));
+            if let Some(e) = extra {
+                ui.label(e.size(12.5));
+            }
+        });
+    })
+    .response
+    .on_hover_text(tip);
+    ui.add_space(8.0);
+}
+
+/// Pause / resume button with a drawn icon.
+fn pause_button(ui: &mut egui::Ui, paused: bool) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(28.0, 24.0), Sense::click());
+    let p = ui.painter();
+    let stroke = if resp.hovered() { GOLD } else { GOLD_DIM };
+    p.rect_filled(rect, 3, PANEL_RAISED);
+    p.rect_stroke(
+        rect,
+        3,
+        egui::Stroke::new(1.0, stroke),
+        egui::StrokeKind::Inside,
+    );
+    let c = rect.center();
+    if paused {
+        p.add(egui::Shape::convex_polygon(
+            vec![
+                c + egui::vec2(-4.0, -6.0),
+                c + egui::vec2(6.0, 0.0),
+                c + egui::vec2(-4.0, 6.0),
+            ],
+            WARN,
+            egui::Stroke::NONE,
+        ));
+    } else {
+        for dx in [-3.5, 3.5] {
+            p.rect_filled(
+                egui::Rect::from_center_size(c + egui::vec2(dx, 0.0), egui::vec2(3.0, 11.0)),
+                1,
+                PARCHMENT,
+            );
+        }
+    }
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// Gilt trim along the bottom of the top bar and the left edge of the side panel.
+pub fn chrome(ctx: &egui::Context, top: egui::Rect, side: egui::Rect) {
+    let p = ctx.layer_painter(egui::LayerId::background());
+    let y = top.bottom() - 4.5;
+    theme::gilt_rule(&p, top.x_range(), y, 3.0);
+    for x in [top.left() + 250.0, top.center().x, top.right() - 250.0] {
+        theme::diamond(&p, egui::pos2(x, y + 1.5), 4.0);
+    }
+    let x = side.left() + 0.5;
+    p.vline(x, side.top()..=side.bottom(), egui::Stroke::new(1.0, GOLD));
+    p.vline(
+        x + 3.0,
+        side.top()..=side.bottom(),
+        egui::Stroke::new(1.0, GOLD_DIM.gamma_multiply(0.7)),
+    );
+}
+
+/// A faint compass rose in the map's upper-left corner.
+pub fn compass(painter: &egui::Painter, rect: egui::Rect) {
+    let c = rect.left_top() + egui::vec2(96.0, 92.0);
+    let ink = Color32::from_rgba_unmultiplied(196, 170, 120, 120);
+    let faint = Color32::from_rgba_unmultiplied(196, 170, 120, 60);
+    painter.circle_stroke(c, 34.0, egui::Stroke::new(1.0, faint));
+    painter.circle_stroke(c, 30.0, egui::Stroke::new(0.8, faint));
+    for i in 0..16 {
+        let a = i as f32 * std::f32::consts::TAU / 16.0;
+        let len = if i % 4 == 0 {
+            62.0
+        } else if i % 2 == 0 {
+            40.0
+        } else {
+            26.0
+        };
+        let w = if i % 4 == 0 { 6.0 } else { 4.0 };
+        let dir = egui::vec2(a.sin(), -a.cos());
+        let n = egui::vec2(-dir.y, dir.x);
+        let tip = c + dir * len;
+        // Each point is two half-blades: one lit, one shaded.
+        painter.add(egui::Shape::convex_polygon(
+            vec![c, c + n * w, tip],
+            if i % 4 == 0 { ink } else { faint },
+            egui::Stroke::NONE,
+        ));
+        painter.add(egui::Shape::convex_polygon(
+            vec![c, tip, c - n * w],
+            Color32::from_rgba_unmultiplied(20, 30, 45, if i % 4 == 0 { 110 } else { 50 }),
+            egui::Stroke::new(0.6, faint),
+        ));
+    }
+    painter.circle_filled(c, 2.5, ink);
+    painter.text(
+        c + egui::vec2(0.0, -72.0),
+        egui::Align2::CENTER_CENTER,
+        "N",
+        display(14.0),
+        ink,
+    );
 }
 
 fn row(ui: &mut egui::Ui, k: &str, v: impl Into<egui::WidgetText>) -> egui::Response {
@@ -109,140 +281,160 @@ fn action(ui: &mut egui::Ui, game: &Game, label: &str, cmd: &Command) -> bool {
 
 pub fn top_bar(ui: &mut egui::Ui, game: &mut Game, st: &mut UiState, mode: &mut MapMode, fps: f32) {
     ui.horizontal_centered(|ui| {
-        ui.add_space(4.0);
+        ui.label(
+            RichText::new("Age of Powers")
+                .font(display(23.0))
+                .color(GOLD),
+        );
+        ui.add_space(14.0);
         match game.player {
             Some(c) => {
                 chip(ui, game.sim.defs.country(c).color, 6.0);
                 ui.label(
                     RichText::new(&game.sim.defs.country(c).name)
-                        .strong()
-                        .color(Color32::WHITE),
+                        .font(display(17.0))
+                        .color(PARCHMENT),
                 );
             }
             None => {
-                ui.label(RichText::new("Observer").strong().color(Color32::WHITE));
+                ui.label(
+                    RichText::new("Observer")
+                        .font(display(17.0))
+                        .color(PARCHMENT),
+                );
             }
         }
-        ui.add_space(8.0);
+        ui.add_space(10.0);
         ui.label(
             RichText::new(game.sim.date().long())
-                .monospace()
-                .color(Color32::WHITE),
+                .font(serif(16.0))
+                .color(PARCHMENT),
         );
-        let label = if game.paused { "Resume" } else { "Pause" };
-        let b = egui::Button::new(RichText::new(label).color(if game.paused {
-            Color32::from_rgb(240, 200, 90)
-        } else {
-            Color32::WHITE
-        }));
-        if ui.add(b).on_hover_text("Pause / resume (Space)").clicked() {
+        ui.add_space(4.0);
+        if pause_button(ui, game.paused)
+            .on_hover_text("Pause / resume (Space)")
+            .clicked()
+        {
             game.paused = !game.paused;
         }
         for i in 0..SPEEDS.len() {
             let on = game.speed >= i;
-            let (rect, resp) = ui.allocate_exact_size(egui::vec2(9.0, 16.0), Sense::click());
-            let bar =
-                egui::Rect::from_center_size(rect.center(), egui::vec2(5.0, 4.0 + 2.4 * i as f32));
-            let bar = bar.translate(egui::vec2(0.0, (12.0 - bar.height()) * 0.5));
-            ui.painter().rect_filled(
-                bar,
-                1.0,
-                if on {
-                    ACCENT
-                } else {
-                    Color32::from_rgb(70, 80, 90)
-                },
+            let (rect, resp) = ui.allocate_exact_size(egui::vec2(8.0, 18.0), Sense::click());
+            let h = 5.0 + 2.6 * i as f32;
+            let bar = egui::Rect::from_min_size(
+                egui::pos2(rect.center().x - 2.5, rect.bottom() - 2.0 - h),
+                egui::vec2(5.0, h),
             );
+            let col = match (on, game.paused) {
+                (true, false) => GOLD,
+                (true, true) => GOLD_DIM,
+                _ => Color32::from_rgb(52, 62, 76),
+            };
+            ui.painter().rect_filled(bar, 1.0, col);
             if resp
                 .on_hover_text(format!("Speed {} (key {})", i + 1, i + 1))
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .clicked()
             {
                 game.speed = i;
             }
         }
-        ui.separator();
+        ui.add_space(12.0);
         if let Some(c) = game.player {
             let (d, w) = (&*game.sim.defs, &game.sim.world);
             let country = w.country(c);
             let bal = country.ledger.balance();
-            let bal_color = if bal >= 0.0 {
-                Color32::from_rgb(140, 210, 140)
-            } else {
-                Color32::from_rgb(230, 120, 110)
-            };
-            ui.label(RichText::new("Treasury").size(11.0).color(TEXT_DIM));
-            ui.label(RichText::new(format!("{:.0}", country.treasury)).color(Color32::WHITE))
-                .on_hover_text("Treasury (crowns)");
-            ui.label(RichText::new(format!("{bal:+.1}/mo")).color(bal_color))
-                .on_hover_text("Last month's balance");
-            ui.label(RichText::new("Manpower").size(11.0).color(TEXT_DIM));
-            ui.label(format!(
-                "{:.0}k/{:.0}k",
-                country.manpower,
-                rules::max_manpower(d, w, c)
-            ))
-            .on_hover_text("Manpower available / maximum (thousands of men)");
-            ui.label(RichText::new("Army").size(11.0).color(TEXT_DIM));
-            ui.label(format!(
-                "{}/{:.0}",
-                w.regiments_of(c),
-                rules::force_limit(d, w, c)
-            ))
-            .on_hover_text("Regiments / force limit (upkeep rises above the limit)");
+            let bal_color = if bal >= 0.0 { GOOD } else { BAD };
+            stat(
+                ui,
+                "Treasury",
+                RichText::new(format!("{:.0}", country.treasury)).color(PARCHMENT),
+                Some(RichText::new(format!("{bal:+.1}")).color(bal_color)),
+                "Treasury (crowns) and last month's balance",
+            );
+            stat(
+                ui,
+                "Manpower",
+                RichText::new(format!(
+                    "{:.0}k/{:.0}k",
+                    country.manpower,
+                    rules::max_manpower(d, w, c)
+                ))
+                .color(PARCHMENT),
+                None,
+                "Manpower available / maximum (thousands of men)",
+            );
+            stat(
+                ui,
+                "Army",
+                RichText::new(format!(
+                    "{}/{:.0}",
+                    w.regiments_of(c),
+                    rules::force_limit(d, w, c)
+                ))
+                .color(PARCHMENT),
+                None,
+                "Regiments / force limit (upkeep rises above the limit)",
+            );
             let stab = country.stability;
-            ui.label(RichText::new("Stability").size(11.0).color(TEXT_DIM));
-            ui.label(RichText::new(format!("{stab:+}")).color(if stab < 0 {
-                Color32::from_rgb(230, 120, 110)
-            } else {
-                Color32::WHITE
-            }))
-            .on_hover_text("Stability (-3..+3): affects taxes");
+            stat(
+                ui,
+                "Stability",
+                RichText::new(format!("{stab:+}")).color(if stab < 0 { BAD } else { PARCHMENT }),
+                None,
+                "Stability (-3..+3): affects taxes",
+            );
             if country.war_exhaustion > 0.05 {
-                ui.label(RichText::new("Exhaustion").size(11.0).color(TEXT_DIM));
-                ui.label(
-                    RichText::new(format!("{:.1}", country.war_exhaustion))
-                        .color(Color32::from_rgb(220, 180, 120)),
-                )
-                .on_hover_text("War exhaustion: lowers taxes; makes peace more acceptable");
+                stat(
+                    ui,
+                    "Exhaustion",
+                    RichText::new(format!("{:.1}", country.war_exhaustion)).color(WARN),
+                    None,
+                    "War exhaustion: lowers taxes; makes peace more acceptable",
+                );
             }
             let pending = w.pending.iter().filter(|p| p.to == c).count();
             if pending > 0 {
                 ui.label(
-                    RichText::new(format!(" {pending} request(s) "))
-                        .color(Color32::BLACK)
-                        .background_color(Color32::from_rgb(240, 200, 90)),
-                );
+                    RichText::new(format!(
+                        " {pending} request{} ",
+                        if pending == 1 { "" } else { "s" }
+                    ))
+                    .size(13.0)
+                    .color(Color32::from_rgb(30, 22, 10))
+                    .background_color(WARN),
+                )
+                .on_hover_text("Answer in the Requests window");
             }
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add_space(4.0);
             ui.label(
                 RichText::new(format!("{fps:>3.0} fps"))
                     .monospace()
-                    .size(11.0)
-                    .color(TEXT_DIM),
+                    .size(10.5)
+                    .color(TEXT_DIM.gamma_multiply(0.7)),
             );
-            if ui.button("Saves").clicked() {
+            ui.add_space(4.0);
+            if tab(ui, st.saves_open, "Saves", 14.0, None).clicked() {
                 st.saves_open = !st.saves_open;
             }
-            if ui.button("AI").on_hover_text("AI inspector (F9)").clicked() {
+            if tab(ui, st.inspector, "AI", 14.0, None)
+                .on_hover_text("AI inspector (F9)")
+                .clicked()
+            {
                 st.inspector = !st.inspector;
             }
-            ui.separator();
+            ui.add_space(6.0);
+            let (r, _) = ui.allocate_exact_size(egui::vec2(1.0, 22.0), Sense::hover());
+            ui.painter()
+                .vline(r.center().x, r.y_range(), egui::Stroke::new(1.0, GOLD_DIM));
+            ui.add_space(6.0);
+            ui.spacing_mut().item_spacing.x = 2.0;
             for (i, m) in MapMode::ALL.into_iter().enumerate().rev() {
-                let on = *mode == m;
-                let b = egui::Button::new(RichText::new(m.label()).color(if on {
-                    Color32::WHITE
-                } else {
-                    TEXT_DIM
-                }))
-                .fill(if on {
-                    Color32::from_rgb(34, 110, 100)
-                } else {
-                    Color32::TRANSPARENT
-                })
-                .stroke(egui::Stroke::NONE);
-                if ui.add(b).on_hover_text(format!("F{}", i + 1)).clicked() {
+                if tab(ui, *mode == m, m.label(), 15.0, None)
+                    .on_hover_text(format!("F{}", i + 1))
+                    .clicked()
+                {
                     *mode = m;
                 }
             }
@@ -253,21 +445,39 @@ pub fn top_bar(ui: &mut egui::Ui, game: &mut Game, st: &mut UiState, mode: &mut 
 // ---------------------------------------------------------------- side panel
 
 pub fn side_panel(ui: &mut egui::Ui, game: &mut Game, st: &mut UiState) {
-    ui.add_space(6.0);
+    ui.add_space(4.0);
+    let tabs = [
+        (Tab::Province, "Province"),
+        (Tab::Army, "Army"),
+        (Tab::Realm, "Realm"),
+        (Tab::Diplomacy, "Diplomacy"),
+        (Tab::Wars, "Wars"),
+    ];
+    // Share the width in proportion to each label's length.
+    let size = 14.0;
+    let widths: Vec<f32> = tabs
+        .iter()
+        .map(|(_, l)| {
+            ui.painter()
+                .layout_no_wrap((*l).to_owned(), serif(size), PARCHMENT)
+                .size()
+                .x
+        })
+        .collect();
+    let avail = ui.available_width();
+    let pad = ((avail - widths.iter().sum::<f32>()) / tabs.len() as f32).max(6.0);
     ui.horizontal(|ui| {
-        for (t, label) in [
-            (Tab::Province, "Province"),
-            (Tab::Army, "Army"),
-            (Tab::Realm, "Realm"),
-            (Tab::Diplomacy, "Diplomacy"),
-            (Tab::Wars, "Wars"),
-        ] {
-            if ui.selectable_label(st.tab == t, label).clicked() {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        for ((t, label), w) in tabs.into_iter().zip(widths) {
+            if tab(ui, st.tab == t, label, size, Some(w + pad)).clicked() {
                 st.tab = t;
             }
         }
     });
-    ui.separator();
+    ui.add_space(6.0);
+    let y = ui.cursor().top();
+    theme::gilt_rule(ui.painter(), ui.max_rect().x_range(), y, 3.0);
+    ui.add_space(10.0);
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(ui, |ui| match st.tab {
@@ -293,7 +503,7 @@ fn province_tab(ui: &mut egui::Ui, game: &mut Game, st: &mut UiState) {
             ("F9", "AI inspector"),
         ] {
             ui.horizontal(|ui| {
-                ui.label(RichText::new(k).color(Color32::WHITE));
+                ui.label(RichText::new(k).color(PARCHMENT));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(RichText::new(v).color(TEXT_DIM));
                 });
@@ -305,11 +515,11 @@ fn province_tab(ui: &mut egui::Ui, game: &mut Game, st: &mut UiState) {
     let pd = defs.province(p);
     let w = &game.sim.world;
     let prov = w.province(p).clone();
-    ui.label(RichText::new(&pd.name).size(22.0).color(Color32::WHITE));
+    title(ui, &pd.name);
     if let Some(o) = prov.owner {
         ui.horizontal(|ui| {
             chip(ui, display_color(game, o), 5.5);
-            ui.label(RichText::new(&defs.country(o).name).color(Color32::WHITE));
+            ui.label(RichText::new(&defs.country(o).name).color(PARCHMENT));
             if !w.country(o).active {
                 ui.label(
                     RichText::new("not in this scenario")
@@ -469,7 +679,7 @@ fn army_tab(ui: &mut egui::Ui, game: &mut Game, st: &mut UiState) {
     let defs = game.sim.defs.clone();
     if let Some(id) = game.sel_army {
         if let Some(a) = game.sim.world.armies.get(&id).cloned() {
-            ui.label(RichText::new(&a.name).size(20.0).color(Color32::WHITE));
+            title(ui, &a.name);
             ui.horizontal(|ui| {
                 chip(ui, display_color(game, a.owner), 5.0);
                 ui.label(&defs.country(a.owner).name);
@@ -508,11 +718,7 @@ fn army_tab(ui: &mut egui::Ui, game: &mut Game, st: &mut UiState) {
                         row(ui, "Status", "retreating");
                     }
                     if game.sim.world.in_battle(id) {
-                        row(
-                            ui,
-                            "Status",
-                            RichText::new("in battle").color(Color32::from_rgb(230, 120, 110)),
-                        );
+                        row(ui, "Status", RichText::new("in battle").color(BAD));
                     }
                 });
             if Some(a.owner) == game.player {
@@ -574,11 +780,7 @@ fn realm_tab(ui: &mut egui::Ui, game: &mut Game) {
     let defs = game.sim.defs.clone();
     let w = &game.sim.world;
     let country = w.country(me).clone();
-    ui.label(
-        RichText::new(&defs.country(me).name)
-            .size(22.0)
-            .color(Color32::WHITE),
-    );
+    title(ui, &defs.country(me).name);
     heading(ui, "Budget (last month)");
     let l = &country.ledger;
     egui::Grid::new("ledger")
@@ -588,7 +790,7 @@ fn realm_tab(ui: &mut egui::Ui, game: &mut Game) {
             row(
                 ui,
                 "Taxes",
-                RichText::new(format!("+{:.1}", l.tax)).color(Color32::from_rgb(140, 210, 140)),
+                RichText::new(format!("+{:.1}", l.tax)).color(GOOD),
             );
             row(ui, "Army upkeep", format!("-{:.1}", l.army_upkeep.abs()));
             row(ui, "Administration", format!("-{:.1}", l.admin.abs()));
@@ -602,9 +804,7 @@ fn realm_tab(ui: &mut egui::Ui, game: &mut Game) {
     heading(ui, "Tax rate");
     ui.horizontal(|ui| {
         for (lvl, name) in [(0u8, "Low"), (1, "Normal"), (2, "High")] {
-            if ui
-                .selectable_label(country.tax_level == lvl, name)
-                .clicked()
+            if tab(ui, country.tax_level == lvl, name, 14.0, None).clicked()
                 && country.tax_level != lvl
             {
                 game.command(Command::SetTax { level: lvl });
@@ -715,7 +915,7 @@ fn diplomacy_tab(ui: &mut egui::Ui, game: &mut Game) {
         let w = &game.sim.world;
         ui.horizontal(|ui| {
             chip(ui, display_color(game, c), 5.5);
-            ui.label(RichText::new(&defs.country(c).name).color(Color32::WHITE));
+            ui.label(RichText::new(&defs.country(c).name).color(PARCHMENT));
             if let Some(me) = me {
                 let op = rules::opinion(&defs, w, c, me).round() + 0.0;
                 let terms = rules::opinion_terms(&defs, w, c, me);
@@ -724,11 +924,7 @@ fn diplomacy_tab(ui: &mut egui::Ui, game: &mut Game) {
                     .map(|(k, v)| format!("{k}: {v:+.0}"))
                     .collect::<Vec<_>>()
                     .join("\n");
-                let color = if op >= 0.0 {
-                    Color32::from_rgb(140, 210, 140)
-                } else {
-                    Color32::from_rgb(230, 130, 120)
-                };
+                let color = if op >= 0.0 { GOOD } else { BAD };
                 ui.label(RichText::new(format!("{op:+.0}")).color(color))
                     .on_hover_text(format!("Their opinion of you\n{tip}"));
                 let mut badges = Vec::new();
@@ -785,11 +981,16 @@ fn wars_tab(ui: &mut egui::Ui, game: &mut Game, st: &mut UiState) {
         let ws = war::war_score(&game.sim.world, &war);
         let mine = game.player.and_then(|p| war.side_of(p));
         egui::Frame::new()
-            .fill(Color32::from_rgb(24, 30, 37))
-            .corner_radius(6)
-            .inner_margin(8)
+            .fill(PANEL_RAISED)
+            .stroke(egui::Stroke::new(1.0, GOLD_DIM.gamma_multiply(0.7)))
+            .corner_radius(4)
+            .inner_margin(10)
             .show(ui, |ui| {
-                ui.label(RichText::new(&war.name).strong().color(Color32::WHITE));
+                ui.label(
+                    RichText::new(&war.name)
+                        .font(display(17.0))
+                        .color(PARCHMENT),
+                );
                 ui.label(
                     RichText::new(format!(
                         "for {} · since {}",
@@ -813,7 +1014,7 @@ fn wars_tab(ui: &mut egui::Ui, game: &mut Game, st: &mut UiState) {
                 let (rect, _) =
                     ui.allocate_exact_size(egui::vec2(ui.available_width(), 10.0), Sense::hover());
                 ui.painter()
-                    .rect_filled(rect, 3, Color32::from_rgb(50, 55, 62));
+                    .rect_filled(rect, 3, Color32::from_rgb(12, 20, 32));
                 let mid = rect.center().x;
                 let x = mid + rect.width() * 0.5 * (score as f32 / 100.0);
                 let bar = egui::Rect::from_min_max(
@@ -973,11 +1174,7 @@ fn peace_window(ctx: &egui::Context, game: &mut Game, st: &mut UiState) {
                 for (k, v) in acc.terms() {
                     row(ui, k, format!("{v:+.1}"));
                 }
-                let col = if acc.accepts() {
-                    Color32::from_rgb(140, 210, 140)
-                } else {
-                    Color32::from_rgb(230, 120, 110)
-                };
+                let col = if acc.accepts() { GOOD } else { BAD };
                 row(
                     ui,
                     "Acceptance",
@@ -1293,14 +1490,18 @@ fn start_window(ctx: &egui::Context, game: &mut Game, st: &mut UiState) {
 }
 
 fn log_area(ctx: &egui::Context, game: &mut Game, st: &mut UiState) {
+    if game.notices.is_empty() {
+        return;
+    }
     let n = if st.log_expanded { 40 } else { 6 };
     egui::Area::new(egui::Id::unique("event_log"))
         .anchor(egui::Align2::LEFT_BOTTOM, [10.0, -10.0])
         .show(ctx, |ui| {
             egui::Frame::new()
-                .fill(Color32::from_rgba_unmultiplied(14, 18, 24, 220))
-                .corner_radius(8)
-                .inner_margin(8)
+                .fill(Color32::from_rgba_unmultiplied(13, 22, 36, 228))
+                .stroke(egui::Stroke::new(1.0, GOLD_DIM))
+                .corner_radius(4)
+                .inner_margin(egui::Margin::symmetric(12, 8))
                 .show(ui, |ui| {
                     ui.set_max_width(460.0);
                     let max_h = if st.log_expanded { 360.0 } else { 140.0 };
@@ -1311,13 +1512,13 @@ fn log_area(ctx: &egui::Context, game: &mut Game, st: &mut UiState) {
                             let start = game.notices.len().saturating_sub(n);
                             for notice in game.notices.iter().skip(start) {
                                 let color = if notice.important {
-                                    Color32::from_rgb(240, 220, 160)
+                                    GOLD
                                 } else {
-                                    Color32::from_rgb(190, 196, 204)
+                                    Color32::from_rgb(200, 196, 184)
                                 };
                                 ui.label(
                                     RichText::new(format!("{}  {}", notice.date, notice.text))
-                                        .size(11.5)
+                                        .size(13.0)
                                         .color(color),
                                 );
                             }

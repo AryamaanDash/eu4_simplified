@@ -367,6 +367,7 @@ impl GameApp {
                 fields: self.pending_fields.take(),
             },
         ));
+        ui::compass(&painter, rect);
         if self.mode != MapMode::Provinces {
             let game = &self.game;
             let fill_of = |map_id: u16| {
@@ -503,20 +504,37 @@ impl eframe::App for GameApp {
         self.refresh_map();
 
         let bar = egui::Frame::new()
-            .fill(theme::PANEL)
-            .inner_margin(egui::Margin::symmetric(8, 6));
+            .fill(theme::NAVY_DEEP)
+            .inner_margin(egui::Margin {
+                left: 14,
+                right: 12,
+                top: 7,
+                bottom: 10,
+            });
         let (game, uis, mode, fps) = (&mut self.game, &mut self.ui, &mut self.mode, self.fps);
-        egui::Panel::top("top_bar")
+        let top = egui::Panel::top("top_bar")
             .frame(bar)
-            .show(ui, |ui| ui::top_bar(ui, game, uis, mode, fps));
+            .show_separator_line(false)
+            .show(ui, |ui| ui::top_bar(ui, game, uis, mode, fps))
+            .response
+            .rect;
         let side = egui::Frame::new()
             .fill(theme::PANEL)
-            .inner_margin(egui::Margin::symmetric(14, 8));
-        egui::Panel::right("info")
+            .inner_margin(egui::Margin {
+                left: 18,
+                right: 14,
+                top: 10,
+                bottom: 8,
+            });
+        let side_rect = egui::Panel::right("info")
             .frame(side)
-            .default_size(330.0)
-            .show(ui, |ui| ui::side_panel(ui, game, uis));
+            .show_separator_line(false)
+            .default_size(340.0)
+            .show(ui, |ui| ui::side_panel(ui, game, uis))
+            .response
+            .rect;
         egui::CentralPanel::no_frame().show(ui, |ui| self.map_view(ui));
+        ui::chrome(&ctx, top, side_rect);
         ui::windows(&ctx, &mut self.game, &mut self.ui);
 
         self.handle_screenshot(&ctx);

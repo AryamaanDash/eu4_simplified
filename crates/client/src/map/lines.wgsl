@@ -37,19 +37,19 @@ fn vs_line(
     if (k == KIND_COUNTRY) {
         // At least ~0.8 texel so the line always covers the raster's pixel steps.
         hw = max(0.85 * ppp, 0.8 * zoom);
-        color = vec4<f32>(hex(22.0, 27.0, 36.0), 0.92);
+        color = vec4<f32>(hex(44.0, 34.0, 30.0), 0.78);
     } else if (k == KIND_COAST) {
         hw = max(0.5 * ppp, 0.7 * zoom);
-        color = vec4<f32>(hex(18.0, 36.0, 48.0), 0.95);
+        color = vec4<f32>(hex(16.0, 30.0, 46.0), 0.92);
     } else if (k == KIND_PROVINCE) {
         hw = 0.35 * ppp;
-        color = vec4<f32>(hex(20.0, 22.0, 28.0), 0.30 * smoothstep(0.22, 0.8, zpt));
+        color = vec4<f32>(hex(52.0, 40.0, 32.0), 0.22 * smoothstep(0.22, 0.8, zpt));
         round_caps = 0.0;
     } else {
         // Rivers: big rivers always, smaller ones fade in with zoom.
         let vis = clamp(weight - (8.5 - zpt * 9.0), 0.0, 1.0);
         hw = (0.2 + weight * 0.08) * ppp * clamp(zpt, 0.6, 1.5);
-        color = vec4<f32>(hex(52.0, 94.0, 118.0), 0.9 * vis);
+        color = vec4<f32>(hex(58.0, 104.0, 138.0), 0.85 * vis);
     }
 
     var o: LineOut;
